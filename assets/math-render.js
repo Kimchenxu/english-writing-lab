@@ -9,6 +9,14 @@
   function legacy(s) {
     // Preserve explicitly authored formulas and avoid guessing ambiguous expressions.
     if (/\\\(|\\\[|\$\$/.test(s)) return s;
+    // Exact legacy patterns from the existing calculus Day 01 course.
+    const exact = {
+      "f(x)=sin(2x)/x (x<0)，f(0)=a，f(x)=(exp(bx)−1)/x (x>0)。求连续时 a,b。": "设 \\[f(x)=\\begin{cases}\\frac{\\sin(2x)}{x}&x<0\\\\a&x=0\\\\\\frac{e^{bx}-1}{x}&x>0\\end{cases}\\] 求连续时 \\(a,b\\)。",
+      "求 lim(x→+∞) [√(x²+4x)−x]。": "求 \\(\\lim_{x\\to+\\infty}(\\sqrt{x^2+4x}-x)\\)。",
+      "判别 ∫[e,∞] dx/[x(ln x)^(5/4)]。": "判别 \\(\\int_e^\\infty \\frac{dx}{x(\\ln x)^{5/4}}\\) 的敛散性。",
+      "确定 a,b，使 (a+b cos x)sin x−x 为 x 的5阶无穷小。": "确定 \\(a,b\\)，使 \\((a+b\\cos x)\\sin x-x\\) 为 \\(x\\) 的5阶无穷小。"
+    };
+    if(Object.hasOwn(exact,s)) return exact[s];
     return s.replace(/(?<![\w])(?:A|B|P|Q|G|I|X)=\[((?:[+-]?\d+(?:\/\d+)?\s*,?\s*)+(?:;\s*(?:[+-]?\d+(?:\/\d+)?\s*,?\s*)+)+)\]/g,(all, body)=>{
       const rows=body.split(";").map(r=>r.trim().split(/\s*,\s*|\s+/).filter(Boolean));
       if (!rows.every(r=>r.length===rows[0].length && r.length>1)) return all;
