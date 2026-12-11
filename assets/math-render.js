@@ -34,7 +34,6 @@
     });
     // The legacy bank has a finite set of expression families. Match entire
     // expressions, rather than attempting to parse arbitrary mathematical prose.
-    const numeric = "[+-]?\\d+";
     const bound = x => {
       const t=x.trim().replace(/−/g,"-");
       if(t==="pi"||t==="π")return "\\pi";
@@ -104,12 +103,14 @@
     if (typeof window.renderMathInElement !== "function") return;
     const root=document.getElementById("app");
     if(!root)return;
-    const isMath=mathCourse(root.querySelector(".lesson-hero")?.textContent) ||
-      mathCourse(typeof store!=="undefined" ? store.current?.subject : "");
+    const hero=root.querySelector(".lesson-hero");
+    const isMath=!!hero && (mathCourse(hero.textContent) ||
+      mathCourse(typeof store!=="undefined" ? store.current?.subject : ""));
     for(const el of root.querySelectorAll(fields)){
       if(el.closest("textarea,code,pre,[contenteditable]")||el.querySelector(".katex"))continue;
       // Use text nodes, never HTML interpolation. Explicit TeX works in every course.
-      if(isMath && el.childNodes.length===1 && el.firstChild.nodeType===3){
+      const localMath=mathCourse(el.closest("[data-math-context]")?.dataset.mathContext);
+      if((isMath || localMath) && el.childNodes.length===1 && el.firstChild.nodeType===3){
         const before=el.textContent, after=legacy(before);
         if(before!==after)el.textContent=after;
       }
