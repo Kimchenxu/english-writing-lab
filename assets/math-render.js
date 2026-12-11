@@ -100,12 +100,15 @@
   if(typeof module==="object" && module.exports){module.exports={legacy};return;}
 
   function run() {
-    if (typeof window.renderMathInElement !== "function") return;
     const root=document.getElementById("app");
     if(!root)return;
+    // Expose deployed version and CDN status without changing the lesson or storage.
+    root.dataset.mathRenderer="20261211-4";
+    root.dataset.mathRendererStatus=typeof window.renderMathInElement==="function"?"ready":"unavailable";
+    if (root.dataset.mathRendererStatus!=="ready") return;
     const hero=root.querySelector(".lesson-hero");
     const isMath=!!hero && (mathCourse(hero.textContent) ||
-      mathCourse(typeof store!=="undefined" ? store.current?.subject : ""));
+      mathCourse(typeof store!=="undefined" ? [store.current?.subject,store.current?.program,store.current?.title].join(" ") : ""));
     for(const el of root.querySelectorAll(fields)){
       if(el.closest("textarea,code,pre,[contenteditable]")||el.querySelector(".katex"))continue;
       // Use text nodes, never HTML interpolation. Explicit TeX works in every course.
