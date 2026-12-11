@@ -14,6 +14,7 @@ jobs:
         with:
           node-version: '22'
       - run: node tests/smoke.cjs
-      - run: npm install --no-save --no-package-lock playwright
+      - run: node tests/math-render.cjs
+      - run: npm install --no-save --no-package-lock playwright katex@0.16.22
       - run: npx playwright install --with-deps chromium
       - run: node tests/browser-smoke.cjs

@@ -90,6 +90,48 @@ async function main(){
     const original=await page.evaluate(()=>JSON.parse(localStorage.getItem("writelab.progress.v1.custom-spanish-a1-day01")).answers);
     assert.equal(original.g1,"Buenos días");
     assert.equal(original.s1,"soy");
+    // Reproduce the actual calculus Daily Mock 02 questions from the legacy bank.
+    // Use locally installed KaTeX in CI so a CDN outage cannot mask a regression.
+    const mathContext=await browser.newContext();
+    try{
+      await mathContext.route("https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/**",async route=>{
+        const rel=new URL(route.request().url()).pathname.split("/dist/")[1];
+        const dir=path.join(root,"node_modules","katex","dist");
+        const file=path.resolve(dir,rel);
+        if(!file.startsWith(dir+path.sep)||!fs.existsSync(file)){await route.abort();return;}
+        await route.fulfill({path:file,headers:{"access-control-allow-origin":"*"}});
+      });
+      const mathPage=await mathContext.newPage();
+      mathPage.on("pageerror",e=>errors.push(String(e)));
+      mathPage.on("dialog",d=>d.accept());
+      await mathPage.goto(url);
+      await mathPage.locator("#lab-catalog").waitFor();
+      const prompts=[
+        "设 f(x)=x/(1+x)，求 f(f(x)) 及定义域。",
+        "讨论 ∫[1,+∞] dx/x^(2) 的敛散性；若收敛求值。",
+        "求 f(x)=(x²−x)/(|x|(x²−1)) 的间断点并分类。",
+        "计算定积分 ∫[0,1] (x*exp(2*x)) dx。"
+      ];
+      const course={format:"writelab-course",version:2,id:"calculus-mixed-day02",title:"Daily Mock 02",subject:"微积分 AⅠ",language:"und",program:"calculus-final-2026",sections:[{id:"practice",title:"综合题",minutes:90,tasks:prompts.map((prompt,i)=>({id:"q"+(i+3),type:"write",prompt,answer:"测试参考答案"}))}]};
+      await mathPage.locator("#course-json-input").fill(JSON.stringify(course));
+      await mathPage.locator('[data-action="course-import"]').click();
+      await mathPage.locator('#lab-catalog a[href="#/custom-calculus-mixed-day02"]').click();
+      await mathPage.locator('#app[data-math-renderer="20261211-4"][data-math-renderer-status="ready"]').waitFor();
+      for(let i=3;i<=6;i++)await mathPage.locator("#task-q"+i+" .task-prompt .katex").first().waitFor();
+      // Validate the complete rendered expression, not merely the presence of KaTeX.
+      const expressions=await mathPage.locator(".task-prompt .katex annotation[encoding='application/x-tex']").allTextContents();
+      assert(expressions.some(x=>x.includes("\\frac{x}{1+x}")));
+      assert(expressions.some(x=>x.includes("\\int_{1}^{+\\infty}\\frac{\\mathrm dx}{x^{2}}")));
+      assert(expressions.some(x=>x.includes("\\frac{x^2-x}{|x|(x^2-1)}")));
+      assert(expressions.some(x=>x.includes("xe^{2x}")));
+      assert(!(await mathPage.locator("#task-q4 .task-prompt").innerText()).includes("/x^(2)"));
+      await mathPage.locator("#answer-q3").fill("preserved draft");
+      await mathPage.reload();
+      await mathPage.locator("#task-q3 .katex").first().waitFor();
+      assert.equal(await mathPage.locator("#answer-q3").inputValue(),"preserved draft");
+      const stored=await mathPage.evaluate(()=>localStorage.getItem("writelab.customCourses.v1"));
+      assert(stored.includes("dx/x^(2)"),"original course JSON must remain intact");
+    }finally{await mathContext.close();}
     assert.deepEqual(errors,[]);
     console.log("Browser smoke passed: legacy navigation, import, filter, notes, speech controls, grading, review, exam resume/expiry and independent answers.");
   }finally{await browser.close();}
