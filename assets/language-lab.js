@@ -281,13 +281,14 @@ const LanguageLab = (() => {
     const matching=()=>allLessons().filter(l=>(filter==="*"||metadata(l).program===filter)&&(languageFilter==="*"||metadata(l).language===languageFilter));
     function examView(e){
       const finished=e.finished!==null, score=examScore(e);
-      return '<div class="lab-exam"><h3>'+esc(LABELS[e.mode])+' · '+esc(e.program)+'</h3>'+
+      // Mark the exam's subject for the display-only math adapter.
+      return '<div class="lab-exam" data-math-context="'+esc(e.program)+'"><h3>'+esc(LABELS[e.mode])+' · '+esc(e.program)+'</h3>'+
         '<p>'+(finished?'已交卷 · '+score.correct+'/'+score.graded+' 已评分（共 '+score.total+' 题）':'剩余 <strong id="lab-clock">--:--</strong> · 离开页面仍继续计时')+'</p>'+
         e.items.map((t,i)=>{
           const v=e.answers[t.id]||"", name="lab-exam-"+t.id;
-          const input=t.type==="choice"?t.options.map(a=>'<label class="quiz-option"><input type="radio" data-lab-answer="'+t.id+'" name="'+name+'" value="'+esc(a)+'" '+(a===v?"checked ":"")+(finished?"disabled":"")+'>'+esc(a)+'</label>').join(""):
+          const input=t.type==="choice"?t.options.map(a=>'<label class="quiz-option"><input type="radio" data-lab-answer="'+t.id+'" name="'+name+'" value="'+esc(a)+'" '+(a===v?"checked ":"")+(finished?"disabled":"")+'><span>'+esc(a)+'</span></label>').join(""):
             '<textarea class="answer-editor lab-short" rows="2" data-lab-answer="'+t.id+'" id="'+name+'" lang="'+esc(t.language)+'" '+(finished?"readonly":"")+'>'+esc(v)+'</textarea>';
-          return '<article class="task"><strong>'+(i+1)+'. '+esc(t.prompt)+'</strong>'+speechTools(t,t.language,finished,name)+input+
+          return '<article class="task"><strong>'+(i+1)+'. <span class="task-prompt">'+esc(t.prompt)+'</span></strong>'+speechTools(t,t.language,finished,name)+input+
             (finished?'<div class="review-box"><p>参考答案：'+esc(t.answer)+'</p><p>'+esc(t.explanation)+'</p>'+
               (objective(t)?'<strong>'+(grade(t,v)?"✓ 正确":"✕ 错误")+'</strong>':
                 '<button class="mini-button" data-lab="exam-mark" data-q="'+t.id+'" data-value="good">✓ 达到要求</button> <button class="mini-button" data-lab="exam-mark" data-q="'+t.id+'" data-value="revise">↻ 需要重练</button> '+esc(e.marks[t.id]||"待自评"))+'</div>':"")+'</article>';
@@ -341,10 +342,10 @@ const LanguageLab = (() => {
         '<section class="panel lab-panel" id="lab-review"><div class="eyebrow">REVIEW CENTER</div><h2>复习中心</h2><div class="lab-tools">'+
         [["due","到期复习 ("+due.length+")"],["wrong","错题本 ("+mistakes.length+")"],["vocab","词汇卡片"]].map(([v,label])=>'<button class="mini-button '+(v===reviewMode?"active":"")+'" data-lab="review-mode" data-value="'+v+'">'+label+'</button>').join("")+'</div>'+
         '<p class="lab-meta">先回忆，再展开答案。认识后间隔为 1、3、7、14、30、60 天；忘记后 10 分钟再练。原始作答不变。</p>'+
-        (chosen.slice(0,30).map(c=>'<div class="lab-review-entry">'+(kind(c.t)==="listening"?speakButton(c.t.audioText,c.language,"播放听力"):"")+
-          '<details class="lab-card"><summary>'+esc(c.t.prompt)+' <small>· '+esc(c.l.title)+'</small></summary>'+
+        (chosen.slice(0,30).map(c=>'<div class="lab-review-entry" data-math-context="'+esc(c.l.subject+" "+metadata(c.l).program)+'">'+(kind(c.t)==="listening"?speakButton(c.t.audioText,c.language,"播放听力"):"")+
+          '<details class="lab-card"><summary><span class="task-prompt">'+esc(c.t.prompt)+'</span> <small>· '+esc(c.l.title)+'</small></summary>'+
           (c.original===false?'<p>原始作答：'+esc(c.previousAnswer||"（未作答）")+'</p>':"")+
-          '<p><strong>'+esc(c.t.answer)+'</strong> '+(c.language!=="und"?speakButton(c.t.answer,c.language):"")+'</p><p>'+esc(c.t.explanation||"")+'</p>'+
+          '<p><strong class="review-answer">'+esc(c.t.answer)+'</strong> '+(c.language!=="und"?speakButton(c.t.answer,c.language):"")+'</p><p class="review-explain">'+esc(c.t.explanation||"")+'</p>'+
           '<button class="mini-button" data-lab="rate" data-key="'+esc(c.key)+'" data-value="again">× 忘记</button> <button class="mini-button" data-lab="rate" data-key="'+esc(c.key)+'" data-value="known">✓ 记得</button></details></div>').join("")||'<p>暂无待复习内容。提交课程并核对开放题后会出现。</p>')+
         (chosen.length>30?'<p>当前显示前 30 项；完成后继续。</p>':"")+
         '<h3>知识点表现</h3><p class="lab-meta">按每道题/词卡最近一次已评分表现统计，并非预测掌握率。</p>'+
