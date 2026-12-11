@@ -288,7 +288,7 @@ const LanguageLab = (() => {
           const v=e.answers[t.id]||"", name="lab-exam-"+t.id;
           const input=t.type==="choice"?t.options.map(a=>'<label class="quiz-option"><input type="radio" data-lab-answer="'+t.id+'" name="'+name+'" value="'+esc(a)+'" '+(a===v?"checked ":"")+(finished?"disabled":"")+'><span>'+esc(a)+'</span></label>').join(""):
             '<textarea class="answer-editor lab-short" rows="2" data-lab-answer="'+t.id+'" id="'+name+'" lang="'+esc(t.language)+'" '+(finished?"readonly":"")+'>'+esc(v)+'</textarea>';
-          return '<article class="task"><strong class="task-prompt">'+(i+1)+'. '+esc(t.prompt)+'</strong>'+speechTools(t,t.language,finished,name)+input+
+          return '<article class="task"><strong>'+(i+1)+'. <span class="task-prompt">'+esc(t.prompt)+'</span></strong>'+speechTools(t,t.language,finished,name)+input+
             (finished?'<div class="review-box"><p>参考答案：'+esc(t.answer)+'</p><p>'+esc(t.explanation)+'</p>'+
               (objective(t)?'<strong>'+(grade(t,v)?"✓ 正确":"✕ 错误")+'</strong>':
                 '<button class="mini-button" data-lab="exam-mark" data-q="'+t.id+'" data-value="good">✓ 达到要求</button> <button class="mini-button" data-lab="exam-mark" data-q="'+t.id+'" data-value="revise">↻ 需要重练</button> '+esc(e.marks[t.id]||"待自评"))+'</div>':"")+'</article>';
